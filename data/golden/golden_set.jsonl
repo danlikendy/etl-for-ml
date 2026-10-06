@@ -1,0 +1,5 @@
+{"user_text": "thanks that's all", "intent": "other", "frozen": true}
+{"user_text": "ok wait a second", "intent": "other", "frozen": true}
+{"user_text": "просто проверка связи", "intent": "other", "frozen": true}
+{"user_text": "hello", "intent": "other", "frozen": true}
+{"user_text": "show delivery status for box 9911 please", "intent": "query", "frozen": true}

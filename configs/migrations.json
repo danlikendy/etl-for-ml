@@ -1,0 +1,10 @@
+{
+  "notes": [
+    {
+      "effective": "2026-03-01",
+      "from_field": "outcome",
+      "to_field": "status",
+      "map": {"success": "ok", "failure": "fail", "ok": "ok", "fail": "fail"}
+    }
+  ]
+}

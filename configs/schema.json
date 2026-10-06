@@ -1,0 +1,14 @@
+{
+  "schema_version": "2026-03-01",
+  "fields": {
+    "event_id": {"type": "string"},
+    "user_id": {"type": "string"},
+    "session_id": {"type": "string"},
+    "event_time": {"type": "datetime"},
+    "user_text": {"type": "string", "min_len": 1},
+    "status": {"type": "enum", "values": ["ok", "fail"]},
+    "intent": {"type": "enum", "values": ["create", "query", "other"]},
+    "latency_ms": {"type": "int", "min": 0, "max": 120000}
+  },
+  "required": ["event_id", "user_id", "session_id", "event_time", "user_text"]
+}
