@@ -1,0 +1,16 @@
+{
+  "raw": 723,
+  "after_extract": 518,
+  "after_validate": 517,
+  "after_filter": 488,
+  "train": 381,
+  "val": 63,
+  "test": 44,
+  "text_overlap_test_rows": 1,
+  "drops": [
+    {"stage": "extract", "reason": "outside_window_event_time", "n": 205},
+    {"stage": "dedup", "reason": "duplicate_event_id", "n": 26},
+    {"stage": "filter", "reason": "internal_or_bot", "n": 3},
+    {"stage": "validate", "reason": "null_user_text", "n": 1}
+  ]
+}

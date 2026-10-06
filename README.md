@@ -4,7 +4,9 @@ Companion to the Habr piece: **ETL для ML**. Synthetic LLM-gateway logs → p
 
 The point is the contract, not Airflow. If you cannot rebuild train in six months and explain every dropped row, do not `fit()`.
 
-Repo: [github.com/danlikendy/etl-for-ml](https://github.com/danlikendy/etl-for-ml)
+Live write-up (static, no backend): **[danlikendy.github.io/etl-for-ml](https://danlikendy.github.io/etl-for-ml/)**
+
+Repo: [github.com/danlikendy/etl-for-ml](https://github.com/danlikendy/etl-for-ml) · release [v0.1.0](https://github.com/danlikendy/etl-for-ml/releases/tag/v0.1.0)
 
 ---
 

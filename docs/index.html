@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>etl-for-ml — dataset contract before fit()</title>
+  <meta name="description" content="Reproducible ML dataset pipeline: event_time extract, schema gates, user-level split, parquet + metadata.json." />
+  <style>
+    :root {
+      --bg: #12110f;
+      --fg: #e8e2d6;
+      --muted: #9a9284;
+      --line: #2a2722;
+      --accent: #c45c3e;
+      --ok: #c4b48a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); }
+    body {
+      font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+    h1 { font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 8px; }
+    h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ok); margin: 36px 0 10px; font-weight: 600; }
+    p { margin: 0 0 12px; }
+    a { color: var(--fg); }
+    .sub { color: var(--muted); margin-bottom: 28px; }
+    .rule { height: 1px; background: var(--line); margin: 28px 0; }
+    .nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 560px) { .nums { grid-template-columns: repeat(4, 1fr); } }
+    .num {
+      border: 1px solid var(--line);
+      padding: 12px 12px 10px;
+    }
+    .num b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+    .num span { color: var(--muted); font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; }
+    pre {
+      background: #0c0b0a;
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
+    .links a { margin-right: 14px; }
+  </style>
+</head>
+<body>
+  <h1>If you cannot rebuild train, do not fit()</h1>
+  <p class="sub">Synthetic LLM-gateway logs → parquet splits + metadata.json. Event-time watermark, schema contract, split by user_id. Artem Tsygantsov, 2026.</p>
+  <p class="links">
+    <a href="https://github.com/danlikendy/etl-for-ml">repo</a>
+    <a href="https://github.com/danlikendy/etl-for-ml/releases/tag/v0.1.0">v0.1.0</a>
+    <a href="https://github.com/danlikendy/etl-for-ml/blob/main/README.md">readme</a>
+  </p>
+
+  <div class="rule"></div>
+
+  <h2>Why it exists</h2>
+  <p>A warehouse dump is not a training set. This repo is the contract: every drop logged, schema versioned, split by person not by row. GitHub Pages cannot run the pipeline. This page is the case write-up; <span class="mono">python scripts/run.py</span> is the artifact.</p>
+
+  <h2>One run (SEED=42)</h2>
+  <div class="nums">
+    <div class="num"><b>723</b><span>raw events</span></div>
+    <div class="num"><b>488</b><span>labeled export</span></div>
+    <div class="num"><b>381 / 63 / 44</b><span>train / val / test</span></div>
+    <div class="num"><b>1</b><span>text leak train∩test</span></div>
+  </div>
+  <p style="margin-top:14px">The leak is planted: one person, two <span class="mono">user_id</span>, same utterance. <span class="mono">--strict-text-overlap</span> exits 2. Row-wise shuffle split still leaks users — see pytest.</p>
+
+  <h2>Failures in the fixture</h2>
+  <table>
+    <thead><tr><th>Failure</th><th>Gate</th></tr></thead>
+    <tbody>
+      <tr><td>Watermark on <span class="mono">inserted_at</span></td><td>Extract uses <span class="mono">event_time</span> + lookback</td></tr>
+      <tr><td><span class="mono">status</span> renamed to <span class="mono">outcome</span></td><td>Drop unless <span class="mono">migrations.json</span> maps it</td></tr>
+      <tr><td>Email vs phone account, same text</td><td>User split + text-hash overlap</td></tr>
+      <tr><td>Dupes, QA / bots</td><td>Dedup + internal id list</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Drops this run</h2>
+  <table>
+    <thead><tr><th>Stage / reason</th><th>n</th></tr></thead>
+    <tbody id="drops">
+      <tr><td>extract / outside_window_event_time</td><td>205</td></tr>
+      <tr><td>dedup / duplicate_event_id</td><td>26</td></tr>
+      <tr><td>filter / internal_or_bot</td><td>3</td></tr>
+      <tr><td>validate / null_user_text</td><td>1</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Run locally</h2>
+  <pre>python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+python scripts/generate_raw.py
+python scripts/run.py
+pytest -q</pre>
+  <p>Writes <span class="mono">artifacts/datasets/intent-clf-v1/</span> (parquet, metadata.json, drop_log.csv). Not in git.</p>
+
+  <footer>
+    MIT · <a href="https://tsygantsov.ru">tsygantsov.ru</a>
+  </footer>
+</body>
+</html>
