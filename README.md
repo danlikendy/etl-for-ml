@@ -1,78 +1,51 @@
-# Dataset pipeline for ML, not a warehouse job
+# What was available at training time?
 
-Companion to the Habr piece: **ETL для ML**. Synthetic LLM-gateway logs → parquet splits + `metadata.json`.
+[Interactive study](https://danlikendy.github.io/etl-for-ml/) · [Pipeline](src/etl_for_ml/pipeline.py) · [Regression tests](tests/test_snapshot.py)
 
-The point is the contract, not Airflow. If you cannot rebuild train in six months and explain every dropped row, do not `fit()`.
+Build an intent classification dataset from 723 synthetic LLM gateway events. The experiment separates three questions. Did the event happen in the window? Had the record arrived by the cutoff? Has the same text already appeared in another split?
 
-Live write-up (static, no backend): **[danlikendy.github.io/etl-for-ml](https://danlikendy.github.io/etl-for-ml/)**
+## Reproduce
 
-Repo: [github.com/danlikendy/etl-for-ml](https://github.com/danlikendy/etl-for-ml) · release [v0.1.0](https://github.com/danlikendy/etl-for-ml/releases/tag/v0.1.0)
-
----
-
-## What breaks (reproduced here)
-
-| Failure | How it is planted in `data/raw` | What the pipeline does |
-|---|---|---|
-| Watermark on `inserted_at` | 12 events with `event_time` now, `inserted_at` −40d | Extract uses **`event_time`** + lookback |
-| JSON key rename `status` → `outcome` | 25 events with `outcome` only | Drop unless `configs/migrations.json` maps the field |
-| One person, two `user_id` | `user_email_*` / `user_phone_*`, same text | Split by user, then **text-hash overlap** (`--strict-text-overlap`) |
-| Dupes + internal users | cloned `event_id`, qa/bot ids | Dedup, filter `configs/internal_user_ids.txt` |
-
-Row-wise `train_test_split` leaks users. Test: `test_row_shuffle_split_leaks_users`.
-
----
-
-## Chain
-
-```
-raw jsonl
-  → extract (event_time, lookback)
-  → normalize (enum, UTC, schema migration)
-  → validate + dedup + drop internal
-  → labels (rules + frozen golden set)
-  → split by user_id
-  → train/val/test.parquet + metadata.json + drop_log.csv + stats.md + validation.md
-```
-
-Every stage logs `in / out / dropped / reason`.
-
----
-
-## Run
+Use Python 3.11 or newer from the project root. Synthetic inputs are included.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-python scripts/generate_raw.py
-python scripts/run.py
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
 pytest -q
+python scripts/run.py --exclude-seen-text --strict-text-overlap --out artifacts/novel
 ```
 
-Output: `artifacts/datasets/intent-clf-v1/`.
+Inspect metadata.json, validation.md, stats.md and drop_log.csv alongside the three Parquet files. The feature for this example is **user_text** and the target is **intent**. IDs, timestamps, hashes and label provenance are audit fields. The generator's true_intent is excluded from v2.
+
+## Measured results
+
+| Policy | Train | Validation | Test | Total |
+|---|---:|---:|---:|---:|
+| Default, report overlap | 367 | 62 | 43 | 472 |
+| Exclude previously seen text | 367 | 62 | 42 | 471 |
+| Disable migration | 350 | 60 | 37 | 447 |
+| Disable migration and exclude seen text | 350 | 60 | 36 | 446 |
+
+The event window starts at the watermark minus 14 days (1 April 2026 inclusive) and ends at 16 April 2026 00:00 UTC exclusive. Of 518 in-window events, 42 arrivals are at or beyond the cutoff. The remaining 476 lose one blank text and three internal or bot rows. The sample also contains deliberately stale insertion clocks. This availability check assumes insertion timestamps are trustworthy. It cannot repair clock skew.
+
+Retries retain the earliest available insertion. Conflicting normalized payloads for the same ID stop the build. Frozen labels take precedence over rules. Rule-derived targets cannot independently validate a classifier trained to imitate those rules.
+
+## Compare policies
 
 ```bash
-python scripts/run.py --no-migrations          # schema drift: outcome rows dropped
-python scripts/run.py --strict-text-overlap    # exit 2 if the same utterance is in train and test
+python scripts/run.py
+python scripts/run.py --no-migrations --out artifacts/drift
+python scripts/run.py --strict-text-overlap --out artifacts/rejected
+python scripts/build_funnel.py
 ```
 
-`metadata.json` stores `pipeline_git_sha`, `schema_version`, row counts, `split_strategy=by_user_id`, drop counts.
+The third command intentionally exits 2 before writing. The default output is artifacts/datasets/intent-clf-v2/. Use separate directories to preserve successful runs. Rebuild the page aggregates with the last command after changing fixtures.
 
----
+Users are assigned to deterministic 80/10/10 hash buckets. All three partition pairs are checked. The default warns about one matching test text. With --exclude-seen-text, training takes priority over validation, then test. Within-split repetitions remain. This measures performance on novel normalized wording, which can differ from ordinary unseen-user performance. A text match alone does not establish shared identity. Neither split estimates future performance.
 
-## Layout
+Set --watermark and --until together for another interval. The pipeline rebuilds a bounded snapshot, with no persisted incremental cursor. Metadata records source and configuration digests, policy flags, effective boundaries and Git revision when available. Compare Parquet contents in the same environment. Creation timestamps vary.
 
-```
-configs/       schema.json, migrations.json, internal_user_ids.txt
-data/raw/      events.jsonl (generated, synthetic)
-data/golden/   frozen labels, never overwritten by rules
-src/etl_for_ml/
-scripts/       generate_raw.py, run.py
-tests/
-```
+The [v0.1.0 release](https://github.com/danlikendy/etl-for-ml/releases/tag/v0.1.0) documents the earlier event-only pipeline. Running scripts/generate_raw.py rewrites both synthetic inputs, including the golden fixture.
 
-No customer data. Counts are from the generator (`SEED=42`).
-
----
-
-Artem Tsygantsov · [tsygantsov.ru](https://tsygantsov.ru) · MIT
+Artem Tsygantsov · [Portfolio](https://tsygantsov.ru/) · MIT

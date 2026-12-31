@@ -50,7 +50,11 @@ def normalize(
         outcome = row.get("outcome")
         if status is None or (isinstance(status, float) and pd.isna(status)):
             status = None
-        if status is None and outcome is not None and not (isinstance(outcome, float) and pd.isna(outcome)):
+        if (
+            status is None
+            and outcome is not None
+            and not (isinstance(outcome, float) and pd.isna(outcome))
+        ):
             if outcome_map is None and not allow_unmapped_outcome:
                 if log:
                     log.drop(eid, "normalize", "schema_drift_outcome_no_migration")
@@ -72,7 +76,8 @@ def normalize(
         row["event_time"] = iso(parse_dt(row["event_time"]))
         if "inserted_at" in row:
             row["inserted_at"] = iso(parse_dt(row["inserted_at"]))
-        text = (row.get("user_text") or "").strip()
+        value = row.get("user_text")
+        text = value.strip() if isinstance(value, str) else ""
         row["user_text"] = text
         row["schema_version"] = row.get("schema_version") or "2026-03-01"
         keep.append(row)

@@ -24,7 +24,7 @@ def raw() -> pd.DataFrame:
     return load_events(RAW)
 
 
-def test_event_time_keeps_late_inserts(raw):
+def test_event_time_keeps_stale_insertion_timestamps(raw):
     """inserted_at can be 40 days behind event_time. Watermark must follow event_time."""
     wm = UNTIL - timedelta(days=1)
     by_event = extract_incremental(raw, watermark=wm, lookback_days=2, until=UNTIL, time_col="event_time")
@@ -105,7 +105,7 @@ def test_strict_gate_on_text_overlap(tmp_path):
         until=UNTIL,
         strict_text_overlap=True,
     )
-    with pytest.raises(GateError, match="two user_id"):
+    with pytest.raises(GateError, match="Text overlap"):
         run_pipeline(cfg)
 
 

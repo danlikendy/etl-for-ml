@@ -46,6 +46,10 @@ def write_dataset(
     val_lines += ["", "## gates", ""]
     unlabeled_ok = all("intent" in p.columns and p["intent"].isna().sum() == 0 for p in parts.values())
     val_lines.append(f"- unlabeled_in_export: {'pass' if unlabeled_ok else 'fail'}")
+    if extra_meta:
+        val_lines.append(f"- split gate: {extra_meta.get('gate', 'unchecked')}")
+        for pair, n in extra_meta.get("text_overlap_rows", {}).items():
+            val_lines.append(f"- {pair} overlapping rows: {n}")
     (out_dir / "validation.md").write_text("\n".join(val_lines) + "\n")
 
     meta = {
