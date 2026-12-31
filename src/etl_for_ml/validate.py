@@ -9,7 +9,11 @@ from etl_for_ml.types import RunLog, repo_root
 
 def load_internal_ids(path: Path | None = None) -> set[str]:
     p = path or (repo_root() / "configs" / "internal_user_ids.txt")
-    return {line.strip() for line in p.read_text().splitlines() if line.strip() and not line.startswith("#")}
+    return {
+        line.strip()
+        for line in p.read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    }
 
 
 def validate_frame(df: pd.DataFrame, log: RunLog | None = None) -> pd.DataFrame:
@@ -20,7 +24,7 @@ def validate_frame(df: pd.DataFrame, log: RunLog | None = None) -> pd.DataFrame:
     for col in required:
         bad = work[col].isna() | (work[col].astype(str).str.strip() == "")
         if log is not None:
-            for eid in work.loc[bad, "event_id"]:
+            for eid in work.loc[bad & mask, "event_id"]:
                 log.drop(eid, "validate", f"null_{col}")
         mask &= ~bad
     empty_text = work["user_text"].astype(str).str.strip().str.len() == 0
@@ -44,9 +48,10 @@ def dedup_and_filter(
         for eid in dups["event_id"]:
             log.drop(eid, "dedup", "duplicate_event_id")
     work = work.drop_duplicates("event_id", keep="first")
-    bots = work["user_id"].isin(internal) | work.get("is_bot", pd.Series(False, index=work.index)).fillna(False)
     if "is_bot" in work.columns:
-        bots = work["user_id"].isin(internal) | work["is_bot"].fillna(False).astype(bool)
+        bots = work["user_id"].isin(internal) | work["is_bot"].fillna(False).astype(
+            bool
+        )
     else:
         bots = work["user_id"].isin(internal)
     if log is not None:
@@ -58,7 +63,9 @@ def dedup_and_filter(
     return out
 
 
-def distribution_shift(current: pd.Series, previous: pd.Series, threshold: float = 0.25) -> dict[str, float]:
+def distribution_shift(
+    current: pd.Series, previous: pd.Series, threshold: float = 0.25
+) -> dict[str, float]:
     cur = current.value_counts(normalize=True)
     prev = previous.value_counts(normalize=True)
     keys = set(cur.index) | set(prev.index)

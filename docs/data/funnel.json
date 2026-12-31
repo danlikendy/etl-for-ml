@@ -1,16 +1,156 @@
 {
   "raw": 723,
   "after_extract": 518,
-  "after_validate": 517,
-  "after_filter": 488,
-  "train": 381,
-  "val": 63,
-  "test": 44,
+  "available": 476,
+  "normalized": 476,
+  "after_validate": 475,
+  "after_filter": 472,
+  "train": 367,
+  "val": 62,
+  "test": 43,
   "text_overlap_test_rows": 1,
   "drops": [
-    {"stage": "extract", "reason": "outside_window_event_time", "n": 205},
-    {"stage": "dedup", "reason": "duplicate_event_id", "n": 26},
-    {"stage": "filter", "reason": "internal_or_bot", "n": 3},
-    {"stage": "validate", "reason": "null_user_text", "n": 1}
-  ]
+    {
+      "stage": "availability",
+      "reason": "not_yet_inserted",
+      "n": 42
+    },
+    {
+      "stage": "extract",
+      "reason": "outside_window_event_time",
+      "n": 205
+    },
+    {
+      "stage": "filter",
+      "reason": "internal_or_bot",
+      "n": 3
+    },
+    {
+      "stage": "validate",
+      "reason": "null_user_text",
+      "n": 1
+    }
+  ],
+  "without_migration": {
+    "raw": 723,
+    "after_extract": 518,
+    "available": 476,
+    "normalized": 451,
+    "after_validate": 450,
+    "after_filter": 447,
+    "train": 350,
+    "val": 60,
+    "test": 37,
+    "text_overlap_test_rows": 1,
+    "drops": [
+      {
+        "stage": "availability",
+        "reason": "not_yet_inserted",
+        "n": 42
+      },
+      {
+        "stage": "extract",
+        "reason": "outside_window_event_time",
+        "n": 205
+      },
+      {
+        "stage": "filter",
+        "reason": "internal_or_bot",
+        "n": 3
+      },
+      {
+        "stage": "normalize",
+        "reason": "schema_drift_outcome_no_migration",
+        "n": 25
+      },
+      {
+        "stage": "validate",
+        "reason": "null_user_text",
+        "n": 1
+      }
+    ],
+    "novel": {
+      "raw": 723,
+      "after_extract": 518,
+      "available": 476,
+      "normalized": 451,
+      "after_validate": 450,
+      "after_filter": 447,
+      "train": 350,
+      "val": 60,
+      "test": 36,
+      "text_overlap_test_rows": 0,
+      "drops": [
+        {
+          "stage": "availability",
+          "reason": "not_yet_inserted",
+          "n": 42
+        },
+        {
+          "stage": "extract",
+          "reason": "outside_window_event_time",
+          "n": 205
+        },
+        {
+          "stage": "filter",
+          "reason": "internal_or_bot",
+          "n": 3
+        },
+        {
+          "stage": "normalize",
+          "reason": "schema_drift_outcome_no_migration",
+          "n": 25
+        },
+        {
+          "stage": "novelty",
+          "reason": "seen_before_test",
+          "n": 1
+        },
+        {
+          "stage": "validate",
+          "reason": "null_user_text",
+          "n": 1
+        }
+      ]
+    }
+  },
+  "novel": {
+    "raw": 723,
+    "after_extract": 518,
+    "available": 476,
+    "normalized": 476,
+    "after_validate": 475,
+    "after_filter": 472,
+    "train": 367,
+    "val": 62,
+    "test": 42,
+    "text_overlap_test_rows": 0,
+    "drops": [
+      {
+        "stage": "availability",
+        "reason": "not_yet_inserted",
+        "n": 42
+      },
+      {
+        "stage": "extract",
+        "reason": "outside_window_event_time",
+        "n": 205
+      },
+      {
+        "stage": "filter",
+        "reason": "internal_or_bot",
+        "n": 3
+      },
+      {
+        "stage": "novelty",
+        "reason": "seen_before_test",
+        "n": 1
+      },
+      {
+        "stage": "validate",
+        "reason": "null_user_text",
+        "n": 1
+      }
+    ]
+  }
 }

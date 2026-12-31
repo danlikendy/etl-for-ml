@@ -140,7 +140,7 @@ def generate(n_users: int = 80, events_per_user: int = 8) -> list[dict]:
         }
     )
 
-    # late events: event_time is recent, inserted_at delayed — watermark must use event_time
+    # clock skew: event_time is recent, inserted_at stale — watermark must use event_time
     for i in range(12):
         event_n += 1
         t = UNTIL - timedelta(hours=6, minutes=i)
